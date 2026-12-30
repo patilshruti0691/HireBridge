@@ -1,0 +1,30 @@
+{% extends "index.html" %}
+{% block content %}
+<h1 class="h3">Welcome, {{ g.user.name }}</h1>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="panel h-100"><h2 class="h6">{{ 'Applicants per job' if boss else 'Open jobs by location' }}</h2><canvas id="bar"></canvas></div></div>
+  <div class="col-lg-4"><div class="panel h-100"><h2 class="h6">Application status</h2><canvas id="pie"></canvas></div></div>
+</div>
+<div class="panel table-responsive"><table class="table align-middle">
+  <tr><th>Job</th><th>{{ 'Applicants' if boss else 'Company' }}</th><th>Status</th><th>Action</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.title }}</td><td>{{ r.total if boss else r.company }}</td>
+    <td><span class="badge bg-{{ r.status|badge }}">{{ r.status }}</span></td>
+    <td>{% if boss %}<a href="{{ url_for('job_detail', jid=r.id) }}">Review</a> | <a href="{{ url_for('add', jid=r.id) }}">Edit</a>
+      {% elif r.status=='Selected' %}<a class="btn btn-sm btn-primary" href="{{ url_for('letter', aid=r.id) }}">Download letter</a>
+      {% else %}<a href="{{ url_for('job_detail', jid=r.job_id) }}">View job</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4">Nothing here yet. {{ 'Post your first job.' if boss else 'Find a job to apply for.' }}</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const bars = {{ bars|tojson }}, pie = {{ pie|tojson }};
+const draw = (id, type, d) => new Chart(document.getElementById(id), {type,
+  data: {labels: d.map(x => x[0]), datasets: [{label: 'Count', data: d.map(x => x[1]),
+    backgroundColor: type === 'bar' ? '#2747d9' : d.map(x => ({Selected:'#198754', Shortlisted:'#ffb000', Rejected:'#dc3545'}[x[0]] || '#2747d9'))}]}});
+draw('bar', 'bar', bars);
+draw('pie', 'doughnut', pie);
+</script>
+{% endblock %}

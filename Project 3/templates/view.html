@@ -1,0 +1,45 @@
+{% extends "index.html" %}
+{% block content %}
+{% if not job %}
+<form class="row g-2 mb-3">
+  <div class="col-md-6"><input name="q" value="{{ request.args.q }}" class="form-control" placeholder="Title, skill or company"></div>
+  <div class="col-md-4"><input name="loc" value="{{ request.args['loc'] }}" class="form-control" placeholder="Location"></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div>
+</form>
+{% for j in jobs %}
+  <a class="panel mb-3" href="{{ url_for('job_detail', jid=j.id) }}">
+    <h2 class="h5">{{ j.title }}</h2>{{ j.company }}, {{ j.location }}, {{ j.salary }}<br><small>{{ j.skills }}</small></a>
+{% else %}<div class="panel">No jobs match. Try a shorter word or clear the location.</div>
+{% endfor %}
+{% else %}
+<div class="panel mb-3">
+  <h1 class="h3">{{ job.title }} <span class="badge bg-{{ job.status|badge }}">{{ job.status }}</span></h1>
+  <p>{{ job.company }}, {{ job.location }}, {{ job.salary }}<br>Skills: {{ job.skills }}<br>Posted: {{ job.posted }}</p>
+  <p>{{ job.description }}</p>
+  {% if mine %}<span class="badge bg-{{ mine.status|badge }}">Your application: {{ mine.status }}</span>
+  {% elif g.user and g.user.role=='seeker' and job.status=='Open' %}
+    <form method="post" action="{{ url_for('apply', jid=job.id) }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <textarea name="note" class="form-control mb-2" placeholder="Why are you a good fit?" required></textarea>
+      <button class="btn btn-primary">Apply now</button></form>
+  {% elif not g.user %}<a class="btn btn-primary" href="{{ url_for('login') }}">Log in to apply</a>{% endif %}
+</div>
+{% for p in people %}
+<form method="post" action="{{ url_for('decide', aid=p.id) }}" class="panel mb-3">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <h2 class="h5">{{ p.name }} <span class="badge bg-{{ p.status|badge }}">{{ p.status }}</span></h2>
+  <p>{{ p.email }}<br>{{ p.skills }}<br>{{ p.about }}<br>{{ p.note }}</p>
+  <div class="row g-2">
+    <div class="col-md-4"><input type="datetime-local" name="when" value="{{ (p.interview_at or '').replace(' ','T') }}" class="form-control"></div>
+    <div class="col-md-8"><input name="venue" value="{{ p.venue or '' }}" class="form-control" placeholder="Venue or meeting link"></div>
+  </div>
+  <div class="mt-2">
+    {% for s,label in [('Shortlisted','Shortlist'),('Selected','Select for interview'),('Rejected','Reject')] %}
+      <button name="status" value="{{ s }}" class="btn btn-sm btn-outline-{{ s|badge }}">{{ label }}</button>
+    {% endfor %}
+    {% if p.status=='Selected' %}<a class="btn btn-sm btn-primary" href="{{ url_for('letter', aid=p.id) }}">Download letter</a>{% endif %}
+  </div>
+</form>
+{% endfor %}
+{% endif %}
+{% endblock %}

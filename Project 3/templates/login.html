@@ -1,0 +1,11 @@
+{% extends "index.html" %}
+{% block content %}
+<form method="post" class="panel col-md-5 mx-auto">
+  <h1 class="h3">Log in</h1>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <input name="email" type="email" class="form-control mb-2" placeholder="Email" required>
+  <input name="password" type="password" class="form-control mb-3" placeholder="Password" required>
+  <button class="btn btn-primary w-100">Log in</button>
+  <p class="small mt-3 mb-0">Demo: hr@technova.com or asha@demo.com, password demo123</p>
+</form>
+{% endblock %}

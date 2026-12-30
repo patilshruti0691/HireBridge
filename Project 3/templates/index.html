@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HireBridge</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Source Sans 3',sans-serif;background:#f3f5fb;color:#14213d}
+h1,h2,h3,.navbar-brand{font-family:Sora,sans-serif}
+#bg{position:fixed;inset:0;z-index:-1}
+.navbar{background:#14213d}
+.panel{background:#fffffff2;border:1px solid #dce1f0;border-radius:14px;padding:1.5rem}
+a.panel{display:block;color:inherit;text-decoration:none;transition:.2s}
+a.panel:hover{transform:translateY(-4px);border-color:#2747d9}
+.btn-primary{background:#2747d9;border-color:#2747d9}
+main{animation:in .5s ease}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<nav class="navbar navbar-expand-lg navbar-dark"><div class="container">
+  <a class="navbar-brand" href="{{ url_for('home') }}">HireBridge</a>
+  <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+  <div class="collapse navbar-collapse" id="menu"><div class="navbar-nav ms-auto align-items-lg-center">
+    <a class="nav-link" href="{{ url_for('jobs') }}">Find jobs</a>
+    {% if g.user %}
+      <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+      {% if g.user.role=='employer' %}<a class="nav-link" href="{{ url_for('add') }}">Post a job</a>{% endif %}
+      <a class="nav-link" href="{{ url_for('profile') }}">Profile</a>
+      <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="btn btn-sm btn-outline-light">Log out</button></form>
+    {% else %}
+      <a class="nav-link" href="{{ url_for('login') }}">Log in</a>
+      <a class="btn btn-warning btn-sm" href="{{ url_for('register') }}">Register</a>
+    {% endif %}
+  </div></div>
+</div></nav>
+<main class="container py-4">
+  {% for m in get_flashed_messages() %}<div class="alert alert-info">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if (window.THREE) {
+  const r = new THREE.WebGLRenderer({canvas: bg, alpha: true, antialias: true});
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 1, 100);
+  cam.position.z = 30;
+  const net = new THREE.Group(), pts = [];
+  for (let i = 0; i < 70; i++) pts.push(new THREE.Vector3(
+    (Math.random()-.5)*60, (Math.random()-.5)*36, (Math.random()-.5)*20));
+  [0x2747d9, 0xffb000].forEach((color, n) => net.add(new THREE.Points(
+    new THREE.BufferGeometry().setFromPoints(pts.filter((_, i) => i % 2 === n)),
+    new THREE.PointsMaterial({color, size: .55}))));
+  const links = [];
+  pts.forEach((a, i) => pts.slice(i+1).forEach(b => a.distanceTo(b) < 10 && links.push(a, b)));
+  net.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(links),
+    new THREE.LineBasicMaterial({color: 0x2747d9, transparent: true, opacity: .15})));
+  scene.add(net);
+  const size = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); r.render(scene, cam); };
+  addEventListener('resize', size); size();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function spin(t = 0) { if (still) return; net.rotation.y = Math.sin(t/6000)*.3; r.render(scene, cam); requestAnimationFrame(spin); })();
+}
+</script>
+{% block scripts %}{% endblock %}
+</body></html>
